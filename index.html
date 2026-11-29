@@ -65,7 +65,6 @@ tr:hover td{background:var(--sf2)}
 .pgn{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
 .btn:disabled{opacity:.4;cursor:default;transform:none}
 .itb{min-width:620px}.itb th{font-size:12px}.itb td{padding:6px}.itb input{width:100%;min-width:70px;padding:7px 8px;font-size:13px}.itb input.n{min-width:64px}.itb input.n2{min-width:96px}.itb tfoot td{border-bottom:0}
-body.locked aside,body.locked main{visibility:hidden}
 @media(max-width:700px){.rt thead{display:none}.rt,.rt tbody,.rt tr{display:block}.rt tr{border:1px solid var(--bd);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:var(--sf2)}.rt td{display:flex;justify-content:space-between;gap:12px;align-items:center;border:0;padding:6px 0;text-align:right}.rt td[data-label]:before{content:attr(data-label);color:var(--mu);font-size:12px;font-weight:600;text-align:left;flex:none}.rt td.ac{justify-content:flex-end;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--bd);margin-top:4px}.rt tr:hover td{background:none}.rt td.empty{display:block;text-align:center}.tw{max-height:none}.filters label,.filters input,.filters select{min-width:0;width:100%}.filters>label{flex:1 1 140px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .cvb{width:100%;height:auto;border-radius:16px;box-shadow:var(--sh);display:block}
@@ -97,7 +96,6 @@ dialog::backdrop{background:rgba(5,8,25,.65);backdrop-filter:blur(4px)}
     <div class="acts">
       <button class="btn" id="bs" title="Google Sheets"><span class="st" id="sd"></span><i class="fa-solid fa-table"></i> Google Sheets</button>
       <button class="btn r" id="br"><i class="fa-solid fa-file-pdf"></i> Crear reporte PDF</button>
-      <button class="btn" id="bk" style="display:none" title="Bloquear ahora" aria-label="Bloquear ahora" onclick="lock()"><i class="fa-solid fa-lock"></i></button>
       <button class="btn" id="bt" title="Cambiar tema" aria-label="Cambiar tema"><i class="fa-solid fa-sun"></i></button>
     </div>
   </div>
@@ -111,7 +109,6 @@ dialog::backdrop{background:rgba(5,8,25,.65);backdrop-filter:blur(4px)}
   <input id="su" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec">
   <p style="color:var(--mu);font-size:13px;margin:16px 0 8px">Datos de contacto que aparecen en el banner del correo de cotización y en el mensaje de WhatsApp:</p>
   <div class="fm" style="margin:0"><label>Correo de ventas<input id="cm" type="email" placeholder="ventas@compufast.com"></label><label>Teléfono / WhatsApp<input id="ct" placeholder="55 1234 5678"></label></div>
-  <p style="color:var(--mu);font-size:13px;margin:16px 0 8px">Seguridad: PIN de acceso (4 a 8 dígitos). Se pide al abrir la app y tras 10 minutos sin actividad.</p><div class="fm" style="margin:0"><label>PIN nuevo<input id="pn" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="••••"></label><div style="display:flex;gap:8px;align-items:end"><button class="btn" onclick="setPin()"><i class="fa-solid fa-lock"></i> Guardar PIN</button><button class="btn" onclick="delPin()">Quitar PIN</button></div></div>
   <div class="ft" style="margin-top:16px;flex-wrap:wrap">
     <button class="btn" onclick="pull()"><i class="fa-solid fa-cloud-arrow-down"></i> Traer de Sheets</button>
     <button class="btn" onclick="saveUrl();push(1)"><i class="fa-solid fa-cloud-arrow-up"></i> Enviar a Sheets</button>
@@ -129,7 +126,6 @@ dialog::backdrop{background:rgba(5,8,25,.65);backdrop-filter:blur(4px)}
   </div>
   <div class="ft"><button class="btn" onclick="dR.close()">Cancelar</button><button class="btn r" onclick="genPDF()"><i class="fa-solid fa-download"></i> Generar PDF</button></div>
 </dialog>
-<dialog id="dL" style="width:min(360px,92vw);text-align:center"><h2><i class="fa-solid fa-lock"></i> CompuFAST</h2><p style="color:var(--mu);font-size:13px;margin:10px 0 14px">Ingresa tu PIN para continuar</p><input id="lp" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="width:100%;text-align:center;font-size:20px;letter-spacing:6px" onkeydown="if(event.key==='Enter')unlock()"><p id="lm" style="color:var(--c3);font-size:13px;min-height:20px;margin:8px 0"></p><button class="btn p" style="width:100%;justify-content:center" onclick="unlock()">Entrar</button></dialog>
 <dialog id="dM" style="width:min(640px,95vw)"></dialog>
 <div id="toast" popover="manual"></div>
 
@@ -394,21 +390,6 @@ function eml(){const r=MR,imgs=its(r).filter(i=>i.imagen),h=imgs.reduce((a,i,n)=
  imgs.forEach((i,n)=>{t+='--cf1\r\nContent-Type: image/jpeg\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <img'+n+'>\r\nContent-Disposition: inline; filename="producto'+n+'.jpg"\r\n\r\n'+b(i.imagen.split(',')[1])});
  t+='--cf1--\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'message/rfc822'}));a.download='Cotizacion_'+r.numero+'.eml';a.click();toast('Archivo .eml descargado: ábrelo y envía')}
 function del(k,id){if(confirm('¿Eliminar este registro?')){DB[k]=DB[k].filter(x=>x.id!==id);persist();renderBody(k);toast('Registro eliminado')}}
-/* ---- Seguridad: PIN de acceso ---- */
-async function hp(p){const s='compufast::'+p;if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return 'x'+h}
-const pinOn=()=>!!localStorage.getItem('nx_pin');
-let fails=0,until=0,idle,booted=false;
-function lk(){$('#bk').style.display=pinOn()?'':'none'}
-function arm(){clearTimeout(idle);if(pinOn())idle=setTimeout(lock,6e5)}
-['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{if(!document.body.classList.contains('locked'))arm()}));
-function lock(){if(!pinOn())return;document.body.classList.add('locked');['dF','dS','dR','dM'].forEach(i=>{if($('#'+i).open)$('#'+i).close()});$('#lp').value='';$('#lm').textContent='';if(!dL.open)dL.showModal();setTimeout(()=>$('#lp').focus(),50)}
-async function unlock(){if(Date.now()<until){$('#lm').textContent='Espera '+Math.ceil((until-Date.now())/1000)+' s';return}
- const h=await hp($('#lp').value);
- if(h===localStorage.getItem('nx_pin')){fails=0;document.body.classList.remove('locked');dL.close();arm();if(!booted){booted=true;if(url())pull()}}
- else{fails++;$('#lp').value='';$('#lm').textContent='PIN incorrecto';if(fails>=5){until=Date.now()+30000;fails=0;$('#lm').textContent='Demasiados intentos. Espera 30 s'}}}
-dL.addEventListener('cancel',e=>e.preventDefault());
-async function setPin(){const p=$('#pn').value.trim();if(!/^\d{4,8}$/.test(p)){toast('El PIN debe tener de 4 a 8 dígitos');return}localStorage.setItem('nx_pin',await hp(p));$('#pn').value='';lk();arm();toast('PIN guardado. Se pedirá al abrir la app')}
-function delPin(){if(!pinOn()){toast('No hay PIN configurado');return}localStorage.removeItem('nx_pin');clearTimeout(idle);lk();toast('PIN eliminado')}
 /* ---- Google Sheets ---- */
 function saveUrl(){localStorage.setItem('nx_url',$('#su').value.trim());localStorage.setItem('nx_co',JSON.stringify({mail:$('#cm').value.trim(),tel:$('#ct').value.trim()}));dot()}
 const CO=()=>{try{return JSON.parse(localStorage.getItem('nx_co')||'{}')}catch(e){return{}}};
@@ -440,7 +421,7 @@ function genPDF(){const m=$('#rm').value,ks=m==='all'?Object.keys(M):[m],f={d1:$
 /* ---- Tema ---- */
 function theme(t){document.documentElement.dataset.theme=t;localStorage.setItem('nx_th',t);$('#bt').innerHTML=`<i class="fa-solid fa-${t==='dark'?'sun':'moon'}"></i>`;if(cur==='dash')go('dash')}
 $('#bt').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-theme(localStorage.getItem('nx_th')||'dark');dot();go('dash');lk();booted=!pinOn();if(pinOn())lock();else{arm();if(url())pull()}
+theme(localStorage.getItem('nx_th')||'dark');dot();go('dash');if(url())pull();
 </script>
 </body>
 </html>
