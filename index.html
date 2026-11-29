@@ -156,7 +156,9 @@ function recalc(){DB.cotizaciones.filter(r=>!r.numero).forEach(r=>r.numero=nextN
  Object.keys(M).forEach(k=>DB[k].forEach(r=>{M[k].f.forEach(x=>{if(x.c)return;if(x.t==='num')r[x.k]=+r[x.k]||0;else if(x.t==='sel'&&!r[x.k])r[x.k]=x.o[0];else if((x.t==='url'||x.t==='img'||x.t==='tel')&&r[x.k]==null)r[x.k]=''});M[k].f.forEach(x=>{if(x.c)r[x.k]=x.c(r)})}))}
 recalc();
 const sum=(a,k)=>a.reduce((s,r)=>s+(+r[k]||0),0);
-const url=()=>localStorage.getItem('nx_url')||'';
+/* URL FIJA del Apps Script (pégala entre las comillas). Se usa en todos los dispositivos */
+const SHEETS_URL='';
+const url=()=>localStorage.getItem('nx_url')||SHEETS_URL;
 function toast(t){const e=$('#toast');e.textContent=t;try{e.showPopover()}catch(_){}e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{try{e.hidePopover()}catch(_){}},300)},2600)}
 function persist(){localStorage.setItem('nx_db',JSON.stringify(DB));clearTimeout(tm);if(url())tm=setTimeout(()=>push(),1500)}
 function filt(k,f){return DB[k].filter(r=>(!f.d1||r.fecha>=f.d1)&&(!f.d2||r.fecha<=f.d2)&&(!f.q||M[k].f.filter(x=>x.t!=='img'&&x.t!=='json').map(x=>r[x.k]).join(' ').toLowerCase().includes(f.q.toLowerCase()))&&M[k].f.every(x=>x.t!=='sel'||!f[x.k]||r[x.k]===f[x.k])).sort((a,b)=>a.fecha<b.fecha?1:-1)}
@@ -397,7 +399,7 @@ function dot(){$('#sd').className='st'+(url()?' ok':'')}
 $('#bs').onclick=()=>{$('#su').value=url();$('#cm').value=CO().mail||'';$('#ct').value=CO().tel||'';dS.showModal()};
 async function push(m){if(!url()){toast('Configura primero la URL de Google Sheets');return}
  try{await fetch(url(),{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({data:DB,heads})});m&&toast('Datos enviados a Google Sheets')}catch(e){toast('No se pudo conectar con Google Sheets')}}
-async function pull(){saveUrl();if(!url()){toast('Configura primero la URL de Google Sheets');return}
+async function pull(){if(dS.open)saveUrl();if(!url()){toast('Configura primero la URL de Google Sheets');return}
  try{const o=await(await fetch(url())).json();Object.keys(M).forEach(k=>{if(Array.isArray(o[k]))DB[k]=o[k].map(r=>({...r,id:+r.id||Date.now()+Math.random()}))});recalc();localStorage.setItem('nx_db',JSON.stringify(DB));dS.close();go(cur);toast('Datos importados desde Google Sheets')}catch(e){toast('No se pudo leer la hoja. Revisa la URL y los permisos')}}
 /* ---- Reporte PDF (tonos de azul) ---- */
 $('#rm').innerHTML='<option value="all">Reporte general (todos los módulos)</option>'+Object.entries(M).map(([k,m])=>`<option value="${k}">${m.t}</option>`).join('');
